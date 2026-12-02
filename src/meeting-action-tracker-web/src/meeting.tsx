@@ -26,7 +26,7 @@ export function MeetingPage({ data, today, refresh, id, version }: PageProps & {
     return () => { active = false }
   }, [id, version, retry])
   if (!meeting) return <><ErrorAlert message={loadError} />{loadError ?
-    <button onClick={() => setRetry((v) => v + 1)}>Retry meeting</button> : <div className="busy" role="status">Loading meeting...</div>}</>
+    <button onClick={() => setRetry((v) => v + 1)}>Vergadering opnieuw laden</button> : <div className="busy" role="status">Vergadering wordt geladen...</div>}</>
   const committee = data.committees.find((item) => item.id === meeting.committeeId)
   const members = data.members.filter((member) => committee?.memberIds.includes(member.id))
   const actions = data.actions.filter((action) => action.meetingId === id)
@@ -41,18 +41,18 @@ export function MeetingPage({ data, today, refresh, id, version }: PageProps & {
   let fields: Field[] = []
   if (editing?.kind === 'meeting') fields = meetingFields(meeting.committeeId, meeting)
   if (editing?.kind === 'summary') fields = [
-    { name: 'summary', label: 'Meeting summary', type: 'textarea', value: meeting.summary, maxLength: 50000, wide: true },
+    { name: 'summary', label: 'Verslag van de vergadering', type: 'textarea', value: meeting.summary, maxLength: 50000, wide: true },
   ]
   if (editing?.kind === 'agenda') fields = [
-    { name: 'title', label: 'Agenda item title', required: true, value: editing.item?.title, wide: true },
-    { name: 'description', label: 'Description / preparation notes', type: 'textarea', value: editing.item?.description, wide: true },
+    { name: 'title', label: 'Titel van agendapunt', required: true, value: editing.item?.title, wide: true },
+    { name: 'description', label: 'Omschrijving / voorbereidingsnotities', type: 'textarea', value: editing.item?.description, wide: true },
   ]
   if (editing?.kind === 'action') fields = [
-    { name: 'title', label: 'Action title', required: true, value: editing.item?.title, wide: true },
-    { name: 'description', label: 'Details', type: 'textarea', value: editing.item?.description, wide: true },
-    { name: 'assigneeId', label: 'Assigned to', type: 'select', required: true, value: editing.item?.assigneeId,
+    { name: 'title', label: 'Naam van de actie', required: true, value: editing.item?.title, wide: true },
+    { name: 'description', label: 'Toelichting', type: 'textarea', value: editing.item?.description, wide: true },
+    { name: 'assigneeId', label: 'Verantwoordelijke', type: 'select', required: true, value: editing.item?.assigneeId,
       options: members.map((member) => ({ value: member.id, label: member.name })) },
-    { name: 'dueDate', label: 'Due date', type: 'date', required: true, value: editing.item?.dueDate },
+    { name: 'dueDate', label: 'Uiterste datum', type: 'date', required: true, value: editing.item?.dueDate },
     { name: 'status', label: 'Status', type: 'select', required: true, value: editing.item?.status ?? 'Open',
       options: (['Open', 'InProgress', 'Done'] satisfies Status[]).map((value) => ({ value, label: statusLabel(value) })) },
   ]
@@ -67,7 +67,7 @@ export function MeetingPage({ data, today, refresh, id, version }: PageProps & {
       editing.item ? 'PUT' : 'POST', { title: text(form, 'title'), description: text(form, 'description') })
     if (editing.kind === 'action') {
       const status = text(form, 'status')
-      if (status !== 'Open' && status !== 'InProgress' && status !== 'Done') throw new Error('Select a valid action status.')
+      if (status !== 'Open' && status !== 'InProgress' && status !== 'Done') throw new Error('Kies een geldige actiestatus.')
       const body: ActionInput = { meetingId: id, title: text(form, 'title'), description: text(form, 'description'),
         assigneeId: Number(text(form, 'assigneeId')), dueDate: text(form, 'dueDate'), status }
       await request(editing.item ? `/actions/${editing.item.id}` : '/actions', editing.item ? 'PUT' : 'POST', body)
@@ -75,53 +75,53 @@ export function MeetingPage({ data, today, refresh, id, version }: PageProps & {
     refresh()
   }
   return <>
-    <div className="breadcrumbs"><a href="#/committees">Committees</a><span>/</span>
-      <a href={`#/committees/${meeting.committeeId}`}>{meeting.committeeName}</a><span>/</span><span>Meeting</span></div>
+    <div className="breadcrumbs"><a href="#/committees">Commissies</a><span>/</span>
+      <a href={`#/committees/${meeting.committeeId}`}>{meeting.committeeName}</a><span>/</span><span>Vergadering</span></div>
     <Heading eyebrow={meeting.committeeName} title={meeting.title}
       description={`${meetingTime(meeting.scheduledAt)}${meeting.location ? ` / ${meeting.location}` : ''}`}>
-      <button onClick={() => setEditing({ kind: 'meeting' })}>Edit meeting</button>
+      <button onClick={() => setEditing({ kind: 'meeting' })}>Vergadering bewerken</button>
     </Heading>
     <ErrorAlert message={loadError || error} />
-    {loadError && <button onClick={() => setRetry((v) => v + 1)}>Retry meeting refresh</button>}
+    {loadError && <button onClick={() => setRetry((v) => v + 1)}>Vergadering opnieuw verversen</button>}
     <div className="split"><section className="card">
-      <div className="card-header"><h2>Meeting agenda</h2><button className="primary" onClick={() => setEditing({ kind: 'agenda' })}>+ Add item</button></div>
+      <div className="card-header"><h2>Agenda</h2><button className="primary" onClick={() => setEditing({ kind: 'agenda' })}>+ Agendapunt toevoegen</button></div>
       {meeting.agenda.length ? meeting.agenda.map((item, index) => <article className="agenda" key={item.id}>
         <div className="agenda-top"><span className="agenda-number">{index + 1}</span><div className="agenda-copy">
           <h3>{item.title}</h3>{item.description && <p className="muted">{item.description}</p>}
           {item.documents.map((doc) => <div className="document" key={doc.id}>
             <span>{doc.fileName}<br /><small>{doc.size < 1024 ? `${doc.size} B` : `${(doc.size / 1024).toFixed(1)} KB`}</small></span>
-            <div className="row"><button disabled={busy} onClick={() => void run(() => download(doc.id, doc.fileName))}>Download</button>
-              <button className="danger" disabled={busy} aria-label={`Remove document ${doc.fileName}`} onClick={() => {
-                if (window.confirm(`Permanently remove "${doc.fileName}"?`))
+            <div className="row">            <button disabled={busy} onClick={() => void run(() => download(doc.id, doc.fileName))}>Downloaden</button>
+            <button className="danger" disabled={busy} aria-label={`Verwijder document ${doc.fileName}`} onClick={() => {
+              if (window.confirm(`"${doc.fileName}" voorgoed verwijderen?`))
                   void run(async () => { await request(`/documents/${doc.id}`, 'DELETE'); refresh() })
-              }}>Remove</button></div>
+              }}>Verwijderen</button></div>
           </div>)}
           <Upload agendaId={item.id} refresh={refresh} />
         </div></div>
         <div className="toolbar">
-          <button disabled={busy || index === 0} onClick={() => move(item.id, -1)} aria-label={`Move ${item.title} up`}>Move up</button>
-          <button disabled={busy || index === meeting.agenda.length - 1} onClick={() => move(item.id, 1)} aria-label={`Move ${item.title} down`}>Move down</button>
-          <button onClick={() => setEditing({ kind: 'agenda', item })}>Edit</button>
+          <button disabled={busy || index === 0} onClick={() => move(item.id, -1)} aria-label={`Verplaats ${item.title} omhoog`}>Omhoog</button>
+          <button disabled={busy || index === meeting.agenda.length - 1} onClick={() => move(item.id, 1)} aria-label={`Verplaats ${item.title} omlaag`}>Omlaag</button>
+          <button onClick={() => setEditing({ kind: 'agenda', item })}>Bewerken</button>
           <button className="danger" disabled={busy} onClick={() => {
-            if (window.confirm(`Remove agenda item "${item.title}"? Remove its documents first.`))
+            if (window.confirm(`Agendapunt "${item.title}" verwijderen? Haal eerst de documenten weg.`))
               void run(async () => { await request(`/agenda/${item.id}`, 'DELETE'); refresh() })
-          }}>Remove item</button>
+          }}>Agendapunt verwijderen</button>
         </div>
-      </article>) : <Empty title="Set the agenda">Add discussion points and attach documents for preparation.</Empty>}
+      </article>) : <Empty title="Agenda maken">Voeg bespreekpunten toe en hang documenten erbij ter voorbereiding.</Empty>}
     </section><section className="card">
-      <div className="card-header"><h2>Meeting summary</h2><button onClick={() => setEditing({ kind: 'summary' })}>Edit</button></div>
+      <div className="card-header"><h2>Vergaderverslag</h2><button onClick={() => setEditing({ kind: 'summary' })}>Bewerken</button></div>
       {meeting.summary ? <p className="summary">{meeting.summary}</p> :
-        <Empty title="Capture what matters">Write the key discussion points, decisions, and outcomes after the meeting.</Empty>}
-      <div className="notice">Summaries are written manually. Follow-up work belongs in the action list below.</div>
+        <Empty title="Leg vast wat ertoe doet">Schrijf na afloop de belangrijkste bespreekpunten, besluiten en uitkomsten op.</Empty>}
+      <div className="notice">Het verslag schrijf je zelf. Vervolgacties zet je hieronder op de lijst.</div>
     </section></div>
     <section className="card">
-      <div className="card-header"><h2>Follow-up actions</h2>
-        <button className="primary" disabled={!members.length} onClick={() => setEditing({ kind: 'action' })}>+ New action</button></div>
-      {!members.length && <div className="notice">Add <a href={`#/committees/${meeting.committeeId}`}>committee members</a> before assigning an action.</div>}
+      <div className="card-header"><h2>Vervolgacties</h2>
+        <button className="primary" disabled={!members.length} onClick={() => setEditing({ kind: 'action' })}>+ Nieuwe actie</button></div>
+      {!members.length && <div className="notice">Voeg eerst <a href={`#/committees/${meeting.committeeId}`}>commissieleden</a> toe voordat je een actie toewijst.</div>}
       <ActionTable actions={actions} today={today} onEdit={(item) => setEditing({ kind: 'action', item })} />
     </section>
-    {editing && <Editor title={editing.kind === 'meeting' ? 'Edit meeting' : editing.kind === 'summary' ? 'Edit summary' :
-      editing.kind === 'agenda' ? editing.item ? 'Edit agenda item' : 'Add agenda item' : editing.item ? 'Edit action' : 'New action'}
+    {editing && <Editor title={editing.kind === 'meeting' ? 'Vergadering bewerken' : editing.kind === 'summary' ? 'Verslag bewerken' :
+      editing.kind === 'agenda' ? editing.item ? 'Agendapunt bewerken' : 'Agendapunt toevoegen' : editing.item ? 'Actie bewerken' : 'Nieuwe actie'}
       fields={fields} onSave={save} onClose={() => setEditing(null)} />}
   </>
 }
@@ -134,8 +134,8 @@ function Upload({ agendaId, refresh }: { agendaId: number; refresh: () => void }
     const body = new FormData(form)
     void run(async () => {
       const file = body.get('file')
-      if (!(file instanceof File) || !file.size) throw new Error('Choose a non-empty document.')
-      if (file.size > 20 * 1024 * 1024) throw new Error('Documents must be 20 MB or smaller.')
+      if (!(file instanceof File) || !file.size) throw new Error('Kies een document dat niet leeg is.')
+      if (file.size > 20 * 1024 * 1024) throw new Error('Documenten mogen maximaal 20 MB groot zijn.')
       await request(`/agenda/${agendaId}/documents`, 'POST', body)
       form.reset()
       refresh()
@@ -143,8 +143,8 @@ function Upload({ agendaId, refresh }: { agendaId: number; refresh: () => void }
   }
   return <form className="upload" onSubmit={submit}>
     <ErrorAlert message={error} />
-    <label>Preparation document<input type="file" name="file" accept=".pdf,.docx,.xlsx,.pptx,.txt" required disabled={busy} /></label>
-    <div className="row"><button disabled={busy}>{busy ? 'Uploading...' : 'Upload document'}</button>
+    <label>Voorbereidingsdocument<input type="file" name="file" accept=".pdf,.docx,.xlsx,.pptx,.txt" required disabled={busy} /></label>
+    <div className="row"><button disabled={busy}>{busy ? 'Wordt geüpload...' : 'Document uploaden'}</button>
       <small>PDF, DOCX, XLSX, PPTX, TXT / max. 20 MB</small></div>
   </form>
 }

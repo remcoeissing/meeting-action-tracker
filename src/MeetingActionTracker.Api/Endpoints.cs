@@ -49,7 +49,7 @@ public static class Endpoints
             var item = Check.Found(await db.Members.FindAsync(id), "Member");
             Check.Require(!await db.Memberships.AnyAsync(x => x.MemberId == id)
                 && !await db.Actions.AnyAsync(x => x.AssigneeId == id),
-                "Remove this member's committee memberships first. Members with assigned actions cannot be deleted.", 409);
+                "Haal dit lid eerst uit de commissies. Leden met toegewezen acties kun je niet verwijderen.", 409);
             db.Members.Remove(item);
             await db.SaveChangesAsync();
             return Results.NoContent();
@@ -70,7 +70,7 @@ public static class Endpoints
             using var transaction = await db.Database.BeginTransactionAsync();
             var membership = Check.Found(await db.Memberships.FindAsync(id, memberId), "Membership");
             Check.Require(!await db.Actions.AnyAsync(x => x.Meeting.CommitteeId == id && x.AssigneeId == memberId),
-                "This member has assigned actions in this committee and cannot be removed.", 409);
+                "Dit lid heeft acties in deze commissie en kan daarom niet worden verwijderd.", 409);
             db.Memberships.Remove(membership);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -79,7 +79,7 @@ public static class Endpoints
 
         api.MapGet("/meetings", async (int? committeeId, TrackerDb db) =>
         {
-            Check.Require(committeeId is null or > 0, "Committee ID must be positive.");
+            Check.Require(committeeId is null or > 0, "Het commissienummer moet groter dan nul zijn.");
             var query = db.Meetings.Include(x => x.Committee).AsQueryable();
             if (committeeId.HasValue) query = query.Where(x => x.CommitteeId == committeeId);
             return (await query.OrderByDescending(x => x.ScheduledAt).ThenByDescending(x => x.Id).ToListAsync()).Select(Dto.Map);
@@ -106,7 +106,7 @@ public static class Endpoints
             Check.Input(input);
             var scheduledAt = Check.Timestamp(input.ScheduledAt);
             var item = Check.Found(await db.Meetings.Include(x => x.Committee).SingleOrDefaultAsync(x => x.Id == id), "Meeting");
-            Check.Require(item.CommitteeId == input.CommitteeId, "A meeting cannot be moved to another committee.", 409);
+            Check.Require(item.CommitteeId == input.CommitteeId, "Een vergadering kun je niet naar een andere commissie verplaatsen.", 409);
             item.Title = input.Title.Trim();
             item.ScheduledAt = scheduledAt;
             item.Location = input.Location.Trim();
@@ -146,7 +146,7 @@ public static class Endpoints
         {
             using var transaction = await db.Database.BeginTransactionAsync();
             var item = Check.Found(await db.AgendaItems.FindAsync(id), "Agenda item");
-            Check.Require(!await db.Documents.AnyAsync(x => x.AgendaItemId == id), "Remove the agenda item's documents first.", 409);
+            Check.Require(!await db.Documents.AnyAsync(x => x.AgendaItemId == id), "Haal eerst de documenten bij dit agendapunt weg.", 409);
             db.AgendaItems.Remove(item);
             await db.SaveChangesAsync();
             var items = await db.AgendaItems.Where(x => x.MeetingId == item.MeetingId).OrderBy(x => x.Position).ToListAsync();
@@ -161,7 +161,7 @@ public static class Endpoints
             Check.Found(await db.Meetings.FindAsync(id), "Meeting");
             var items = await db.AgendaItems.Where(x => x.MeetingId == id).ToListAsync();
             Check.Require(input.ItemIds.Length == items.Count && input.ItemIds.Distinct().Count() == items.Count
-                && input.ItemIds.ToHashSet().SetEquals(items.Select(x => x.Id)), "Provide every current agenda item ID exactly once.", 409);
+                && input.ItemIds.ToHashSet().SetEquals(items.Select(x => x.Id)), "Geef elk huidig agendapuntnummer precies één keer op.", 409);
             await SaveOrder(db, input.ItemIds.Select(itemId => items.Single(x => x.Id == itemId)).ToList());
             await transaction.CommitAsync();
             return Results.NoContent();
@@ -170,14 +170,14 @@ public static class Endpoints
         api.MapPost("/agenda/{id:int}/documents", async (int id, HttpRequest request, TrackerDb db, DocumentStore store) =>
         {
             Check.Found(await db.AgendaItems.FindAsync(id), "Agenda item");
-            Check.Require(request.HasFormContentType, "A multipart file upload is required.", 415);
+            Check.Require(request.HasFormContentType, "Upload een bestand via het formulier.", 415);
             IFormCollection form;
             try { form = await request.ReadFormAsync(); }
-            catch (InvalidDataException exception)
+            catch (InvalidDataException)
             {
-                throw new ApiException(400, $"Invalid multipart upload: {exception.Message}");
+                throw new ApiException(400, "Het bestand kan niet worden gelezen. Kies een geldig document en probeer het nog eens.");
             }
-            Check.Require(form.Files.Count == 1 && form.Files[0].Name == "file", "Upload exactly one file using the 'file' field.");
+            Check.Require(form.Files.Count == 1 && form.Files[0].Name == "file", "Upload precies één bestand.");
             var document = await store.Upload(form.Files[0], id, db);
             return Results.Created($"/api/v1/documents/{document.Id}", Dto.Map(document));
         });
@@ -232,7 +232,7 @@ public static class Endpoints
             Check.Input(input);
             using var transaction = await db.Database.BeginTransactionAsync();
             var item = Check.Found(await db.Actions.FindAsync(id), "Action");
-            Check.Require(item.MeetingId == input.MeetingId, "An action cannot be moved to another meeting.", 409);
+            Check.Require(item.MeetingId == input.MeetingId, "Een actie kun je niet naar een andere vergadering verplaatsen.", 409);
             await ApplyAction(input, item, db);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -259,7 +259,7 @@ public static class Endpoints
         var status = ParseStatus(input.Status);
         var meeting = Check.Found(await db.Meetings.Include(x => x.Committee).SingleOrDefaultAsync(x => x.Id == input.MeetingId), "Meeting");
         Check.Require(await db.Memberships.AnyAsync(x => x.CommitteeId == meeting.CommitteeId && x.MemberId == input.AssigneeId),
-            "The assignee must be a member of this meeting's committee.");
+            "De verantwoordelijke moet lid zijn van de commissie van deze vergadering.");
         item.Meeting = meeting;
         item.Title = input.Title.Trim();
         item.Description = input.Description.Trim();
@@ -270,21 +270,21 @@ public static class Endpoints
 
     private static ActionStatus ParseStatus(string value)
     {
-        Check.Require(value is "Open" or "InProgress" or "Done", "Status must be Open, InProgress, or Done.");
+        Check.Require(value is "Open" or "InProgress" or "Done", "Kies een geldige status voor de actie.");
         return Enum.Parse<ActionStatus>(value);
     }
 
     private static int? QueryId(HttpRequest request, string key)
     {
         if (!request.Query.ContainsKey(key)) return null;
-        Check.Require(int.TryParse(request.Query[key], out var value) && value > 0, $"{key} must be a positive integer.");
+        Check.Require(int.TryParse(request.Query[key], out var value) && value > 0, "Deze filter moet een getal groter dan nul zijn.");
         return value;
     }
 
     private static bool? QueryBool(HttpRequest request, string key)
     {
         if (!request.Query.ContainsKey(key)) return null;
-        Check.Require(bool.TryParse(request.Query[key], out var value), $"{key} must be true or false.");
+        Check.Require(bool.TryParse(request.Query[key], out var value), "Deze filter moet aan of uit staan.");
         return value;
     }
 }

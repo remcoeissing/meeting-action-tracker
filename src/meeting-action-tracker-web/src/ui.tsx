@@ -50,7 +50,7 @@ export function Editor({ title, fields, onSave, onClose, note }: {
   return <dialog ref={ref} className="modal" aria-labelledby="editor-title"
     onCancel={(event) => { if (busy) event.preventDefault(); else onClose() }}>
     <div className="modal-head"><h2 id="editor-title">{title}</h2>
-      <button type="button" disabled={busy} onClick={onClose} aria-label="Close dialog">X</button></div>
+      <button type="button" disabled={busy} onClick={onClose} aria-label="Venster sluiten">X</button></div>
     {note && <p className="muted">{note}</p>}
     <ErrorAlert message={error} />
     <form onSubmit={submit}>
@@ -58,7 +58,7 @@ export function Editor({ title, fields, onSave, onClose, note }: {
         <div className="fields two">{fields.map((field) => <label key={field.name} className={field.wide ? 'wide' : ''}>
           {field.label}{field.required && ' *'}
           {field.type === 'select' ? <select name={field.name} required={field.required} defaultValue={field.value ?? ''}>
-            <option value="" disabled>Select...</option>
+            <option value="" disabled>Kies maar...</option>
             {field.options?.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select> : field.type === 'textarea' ?
             <textarea name={field.name} defaultValue={field.value ?? ''} required={field.required} maxLength={field.maxLength ?? 4000} rows={5} /> :
@@ -66,8 +66,8 @@ export function Editor({ title, fields, onSave, onClose, note }: {
               maxLength={field.maxLength ?? 200} />}
         </label>)}</div>
       </fieldset>
-      <div className="form-actions"><button type="button" disabled={busy} onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button></div>
+      <div className="form-actions"><button type="button" disabled={busy} onClick={onClose}>Annuleren</button>
+        <button className="primary" disabled={busy}>{busy ? 'Wordt opgeslagen...' : 'Wijzigingen opslaan'}</button></div>
     </form>
   </dialog>
 }

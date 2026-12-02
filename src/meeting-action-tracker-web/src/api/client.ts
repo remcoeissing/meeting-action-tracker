@@ -9,7 +9,7 @@ export type Action = components['schemas']['Action']
 export type ActionInput = components['schemas']['ActionInput']
 export type Status = components['schemas']['ActionStatus']
 
-export const statusLabel = (status: Status) => status === 'InProgress' ? 'In progress' : status
+export const statusLabel = (status: Status) => status === 'InProgress' ? 'Bezig' : status === 'Open' ? 'Openstaand' : 'Afgerond'
 export function localDate(date = new Date()): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
@@ -20,9 +20,9 @@ async function failure(response: Response): Promise<never> {
   if (contentType.includes('json')) {
     const problem: components['schemas']['Problem'] = await response.json()
     const details = problem.errors ? Object.values(problem.errors).flat().join(' ') : problem.detail
-    throw new Error(details || problem.title || `Request failed (${response.status}).`)
+    throw new Error(details || 'Er ging iets mis. Probeer het nog effe opnieuw.')
   }
-  throw new Error(`Request failed (${response.status}). Please check that the API is running.`)
+  throw new Error(`De aanvraag ging mis (${response.status}). Kijk effe of de API draait.`)
 }
 
 export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
@@ -50,5 +50,5 @@ export async function download(id: number, fileName: string): Promise<void> {
 }
 
 export const errorMessage = (error: unknown) =>
-  error instanceof TypeError ? 'Cannot reach the API. Check the backend connection and try again.' :
-  error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.'
+  error instanceof TypeError ? 'Ik krijg de API niet te pakken. Check de verbinding en probeer het nog effe.' :
+  error instanceof Error ? error.message : 'Da’s onverwacht misgegaan. Probeer het nog effe opnieuw.'
