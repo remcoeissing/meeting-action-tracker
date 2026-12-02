@@ -19,14 +19,14 @@ public sealed class DocumentStore
 
     public async Task<AgendaDocument> Upload(IFormFile file, int agendaId, TrackerDb db)
     {
-        Check.Require(file.Length > 0, "Choose a non-empty document.");
-        Check.Require(file.Length <= MaxSize, "Documents must be 20 MB or smaller.", 413);
+        Check.Require(file.Length > 0, "Kies een document dat niet leeg is.");
+        Check.Require(file.Length <= MaxSize, "Documenten mogen maximaal 20 MB groot zijn.", 413);
         var fileName = Path.GetFileName(file.FileName.Replace('\\', '/'));
-        Check.Require(fileName.Length is > 0 and <= 240 && !fileName.Any(char.IsControl), "The document filename is invalid.");
+        Check.Require(fileName.Length is > 0 and <= 240 && !fileName.Any(char.IsControl), "De bestandsnaam van het document klopt niet.");
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
         using var buffer = new MemoryStream();
         await file.CopyToAsync(buffer);
-        Check.Require(buffer.Length <= MaxSize, "Documents must be 20 MB or smaller.", 413);
+        Check.Require(buffer.Length <= MaxSize, "Documenten mogen maximaal 20 MB groot zijn.", 413);
         var bytes = buffer.ToArray();
         var contentType = ValidateContent(bytes, extension);
         var storageName = $"{Guid.NewGuid():N}.blob";
@@ -85,16 +85,16 @@ public sealed class DocumentStore
     {
         if (extension == ".pdf")
         {
-            Check.Require(bytes.AsSpan().StartsWith("%PDF-"u8), "This file is not a PDF document.", 415);
+            Check.Require(bytes.AsSpan().StartsWith("%PDF-"u8), "Dit bestand is geen geldig PDF-document.", 415);
             return "application/pdf";
         }
         if (extension == ".txt")
         {
             string value;
             try { value = new UTF8Encoding(false, true).GetString(bytes); }
-            catch (DecoderFallbackException) { throw new ApiException(415, "Text files must contain valid UTF-8 text."); }
+            catch (DecoderFallbackException) { throw new ApiException(415, "Tekstbestanden moeten geldige UTF-8-tekst bevatten."); }
             Check.Require(!value.Any(character => char.IsControl(character) && character is not '\n' and not '\r' and not '\t'),
-                "Text files cannot contain binary control characters.", 415);
+                "Tekstbestanden mogen geen binaire stuurtekens bevatten.", 415);
             return "text/plain";
         }
         var (entryName, mime) = extension switch
@@ -102,7 +102,7 @@ public sealed class DocumentStore
             ".docx" => ("word/document.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
             ".xlsx" => ("xl/workbook.xml", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             ".pptx" => ("ppt/presentation.xml", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
-            _ => throw new ApiException(415, "Supported documents are PDF, DOCX, XLSX, PPTX, and UTF-8 TXT.")
+            _ => throw new ApiException(415, "Je kunt PDF-, DOCX-, XLSX-, PPTX- en UTF-8-TXT-documenten gebruiken.")
         };
         try
         {
@@ -111,7 +111,7 @@ public sealed class DocumentStore
             var part = archive.GetEntry(entryName);
             var types = archive.GetEntry("[Content_Types].xml");
             Check.Require(part is { Length: > 0 } && types is { Length: > 0 and <= 1048576 },
-                "The document does not contain the expected OpenXML content.", 415);
+                "Het document bevat niet de verwachte OpenXML-inhoud.", 415);
             using var xmlStream = types!.Open();
             using var reader = XmlReader.Create(xmlStream, new XmlReaderSettings
             {
@@ -127,10 +127,10 @@ public sealed class DocumentStore
             Check.Require(contentTypes.Descendants().Any(element => element.Name.LocalName == "Override"
                 && (string?)element.Attribute("PartName") == "/" + entryName
                 && (string?)element.Attribute("ContentType") == expected),
-                "The document content type does not match its extension.", 415);
+                "Het soort inhoud van het document past niet bij de bestandsextensie.", 415);
             return mime;
         }
-        catch (InvalidDataException) { throw new ApiException(415, "This file is not a valid OpenXML document."); }
-        catch (XmlException) { throw new ApiException(415, "The document content types are invalid."); }
+        catch (InvalidDataException) { throw new ApiException(415, "Dit is geen geldig OpenXML-document."); }
+        catch (XmlException) { throw new ApiException(415, "De inhoudstypen van het document kloppen niet."); }
     }
 }

@@ -27,22 +27,22 @@ app.UseExceptionHandler();
 app.UseStatusCodePages(async statusContext =>
 {
     var status = statusContext.HttpContext.Response.StatusCode;
-    await Results.Problem(statusCode: status, title: status == 404 ? "Resource not found" : "Request failed",
-        detail: status == 404 ? "This resource or operation does not exist." : "Check the request and try again.").ExecuteAsync(statusContext.HttpContext);
+    await Results.Problem(statusCode: status, title: status == 404 ? "Niet gevonden" : "Aanvraag mislukt",
+        detail: status == 404 ? "Deze informatie of handeling bestaat niet." : "Controleer je invoer en probeer het nog eens.").ExecuteAsync(statusContext.HttpContext);
 });
 app.Use(async (context, next) =>
 {
     context.Response.Headers.XContentTypeOptions = "nosniff";
     var address = context.Connection.RemoteIpAddress;
-    Check.Require(address is not null && IPAddress.IsLoopback(address), "This prototype accepts loopback connections only.", 403);
+    Check.Require(address is not null && IPAddress.IsLoopback(address), "Deze proefversie is alleen lokaal te gebruiken.", 403);
     if (context.Request.Headers.TryGetValue("Origin", out var origin))
     {
         Check.Require(Uri.TryCreate(origin.ToString(), UriKind.Absolute, out var uri)
             && uri.Scheme == "http" && uri.Host is "localhost" or "127.0.0.1" or "[::1]"
-            && uri.Port is 5080 or 5173, "The request origin is not allowed for this local prototype.", 403);
+            && uri.Port is 5080 or 5173, "Deze aanvraag is niet toegestaan voor deze lokale proefversie.", 403);
     }
     if (context.Request.Headers["Sec-Fetch-Site"] == "cross-site")
-        throw new ApiException(403, "Cross-site requests are not allowed.");
+        throw new ApiException(403, "Aanvragen vanaf een andere website zijn niet toegestaan.");
     await next(context);
 });
 

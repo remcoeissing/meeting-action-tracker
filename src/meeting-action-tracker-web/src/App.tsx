@@ -48,37 +48,37 @@ function App() {
     setTheme(next)
   }
   const nav = [
-    { href: '#/', label: 'Action dashboard', icon: '=', active: !section },
-    { href: '#/committees', label: 'Committees', icon: '#', active: section === 'committees' || section === 'meetings' },
-    { href: '#/members', label: 'Members', icon: '@', active: section === 'members' },
+    { href: '#/', label: 'Actie-overzicht', icon: '=', active: !section },
+    { href: '#/committees', label: 'Commissies', icon: '#', active: section === 'committees' || section === 'meetings' },
+    { href: '#/members', label: 'Leden', icon: '@', active: section === 'members' },
   ]
   return <div className="shell">
     <a className="skip" href="#main" onClick={(event) => {
       event.preventDefault()
       document.getElementById('main')?.focus()
-    }}>Skip to content</a>
+    }}>Meteen naar de inhoud</a>
     <aside className="sidebar">
-      <a className="brand" href="#/"><span className="brand-icon" aria-hidden="true">M</span><span>Meeting<br />Action Tracker</span></a>
-      <nav aria-label="Main navigation">{nav.map((item) =>
+      <a className="brand" href="#/"><span className="brand-icon" aria-hidden="true">M</span><span>Vergaderingen<br />&amp; Acties</span></a>
+      <nav aria-label="Hoofdnavigatie">{nav.map((item) =>
         <a key={item.href} href={item.href} className={`nav-link ${item.active ? 'active' : ''}`} aria-current={item.active ? 'page' : undefined}>
           <span className="nav-icon" aria-hidden="true">{item.icon}</span>{item.label}</a>)}</nav>
       <div className="sidebar-bottom">
-        <div className="local-label"><strong>Local workspace</strong>No sign-in. For local prototype use only.</div>
-        <button className="theme-button quiet" onClick={changeTheme}>{theme === 'dark' ? 'Light' : 'Dark'} appearance</button>
+        <div className="local-label"><strong>Lokale werkplek</strong>Geen account nodig. Alleen voor lokaal gebruik.</div>
+        <button className="theme-button quiet" onClick={changeTheme}>{theme === 'dark' ? 'Lichte' : 'Donkere'} weergave</button>
       </div>
     </aside>
     <div className="workspace">
-      <div className="topbar"><span>Committee workspace</span><small>Prepare. Discuss. Follow through.</small></div>
+      <div className="topbar"><span>Commissiewerkplek</span><small>Voorbereiden. Bespreken. Effe doorpakken.</small></div>
       <main className="content" id="main" tabIndex={-1}>
         <ErrorAlert message={error} />
-        {error && <button onClick={() => setVersion((v) => v + 1)}>Retry connection</button>}
-        {loading && <div role="status" className={data ? 'notice' : 'busy'}>{data ? 'Refreshing workspace...' : 'Loading workspace...'}</div>}
+        {error && <button onClick={() => setVersion((v) => v + 1)}>Opnieuw verbinding maken</button>}
+        {loading && <div role="status" className={data ? 'notice' : 'busy'}>{data ? 'Werkplek wordt ververst...' : 'Werkplek wordt geladen...'}</div>}
         {props && (!section ? <Dashboard {...props} /> :
           section === 'committees' && !parts[1] ? <Committees {...props} /> :
           section === 'committees' && /^\d+$/.test(parts[1] ?? '') ? <CommitteePage key={route} {...props} id={Number(parts[1])} /> :
           section === 'members' ? <Members {...props} /> :
           section === 'meetings' && /^\d+$/.test(parts[1] ?? '') ? <MeetingPage key={route} {...props} id={Number(parts[1])} version={version} /> :
-          <div className="card"><h1>Page not found</h1><a href="#/">Return to dashboard</a></div>)}
+          <div className="card"><h1>Pagina niet gevonden</h1><a href="#/">Terug naar het actie-overzicht</a></div>)}
       </main>
     </div>
   </div>
